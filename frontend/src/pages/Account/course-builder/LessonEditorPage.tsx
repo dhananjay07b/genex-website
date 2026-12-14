@@ -7,6 +7,7 @@ import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import StickyNote2OutlinedIcon from '@mui/icons-material/StickyNote2Outlined'
+import PreviewOutlinedIcon from '@mui/icons-material/PreviewOutlined'
 import { PageMeta } from '@/components/seo/PageMeta'
 import { Button } from '@/components/ui/Button'
 import { RichTextEditor } from '@/components/ui/RichTextEditor'
@@ -16,6 +17,7 @@ import { apiFetch, ApiError } from '@/lib/api/client'
 import { cn, embedVideoUrl } from '@/lib/utils'
 import { ConfirmDialog } from '@/pages/Account/dashboard/ConfirmDialog'
 import type { CourseLesson, CourseLessonSaved, CourseLessonType, MyCourse, QuizQuestion } from '@/types/learning'
+import { LessonPreviewModal } from './LessonPreviewModal'
 import { QuizEditor } from './QuizEditor'
 import { blankQuestion, quizProblem } from './quiz'
 import { fieldClass } from './draft'
@@ -93,6 +95,7 @@ function LessonEditorForm({ courseId, lessonId }: { courseId: number; lessonId: 
   const [formError, setFormError] = useState('')
   const [notice, setNotice] = useState('')
   const [saving, setSaving] = useState(false)
+  const [previewing, setPreviewing] = useState(false)
   // The text toolbar is pinned right under the lesson bar: the bar's bottom line is hidden so only the toolbar's edge shows.
   const [toolbarPinned, setToolbarPinned] = useState(false)
   // Set just before navigating away on purpose (after the first save), so the unsaved-changes guard lets it through.
@@ -266,6 +269,10 @@ function LessonEditorForm({ courseId, lessonId }: { courseId: number; lessonId: 
               : lesson ? <><CloudDoneOutlinedIcon sx={{ fontSize: 16 }} />Saved</> : null}
           </span>
         </div>
+        <Button type="button" variant="secondary" size="sm" onClick={() => setPreviewing(true)} disabled={!fields.title.trim()}
+          title={fields.title.trim() ? 'See this lesson as learners will, with your current edits' : 'Add a title to preview the lesson'}>
+          <PreviewOutlinedIcon sx={{ fontSize: 17 }} /> <span className="hidden sm:inline">Preview</span><span className="sr-only sm:hidden">Preview lesson</span>
+        </Button>
         <Button type="submit" variant="primary" size="sm" disabled={saving || (lesson !== null && !dirty)}>{saveLabel}</Button>
       </div>
 
@@ -393,6 +400,10 @@ function LessonEditorForm({ courseId, lessonId }: { courseId: number; lessonId: 
     </form>
 
     {/* Outside the form: its buttons would otherwise submit the lesson. */}
+    {previewing && (
+      <LessonPreviewModal courseTitle={course.title} onClose={() => setPreviewing(false)}
+        lesson={{ ...fields, kind, pass_mark: Number(fields.pass_mark) || 70 }} />
+    )}
     {blocker.state === 'blocked' && (
       <ConfirmDialog title="Leave without saving?" description="Your changes to this lesson haven't been saved and will be lost."
         confirmLabel="Leave without saving" onCancel={() => blocker.reset()} onConfirm={() => blocker.proceed()} />

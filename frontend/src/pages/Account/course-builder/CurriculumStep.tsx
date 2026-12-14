@@ -17,11 +17,13 @@ import ToggleOffOutlinedIcon from '@mui/icons-material/ToggleOffOutlined'
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 import HelpOutlineIcon from '@mui/icons-material/HelpOutlineOutlined'
+import PreviewOutlinedIcon from '@mui/icons-material/PreviewOutlined'
 import { COURSE_LESSON_TYPES } from '@/components/gelearn/courseItemKinds'
 import { apiFetch } from '@/lib/api/client'
 import { cn } from '@/lib/utils'
 import { ConfirmDialog } from '@/pages/Account/dashboard/ConfirmDialog'
 import type { CourseLesson, CourseLessonSaved, CourseLessonType, CourseRevisionInfo, CourseTarget } from '@/types/learning'
+import { LessonPreviewModal } from './LessonPreviewModal'
 import { MoreMenu, type MenuEntry } from './MoreMenu'
 import { LIMITS, allLessons, blankModule, formatMinutes, move, type Draft, type DraftModule } from './draft'
 
@@ -107,6 +109,7 @@ export function CurriculumStep({
   const [deleting, setDeleting] = useState<{ title: string; lessons: CourseTarget[]; moduleKey: string | null; busy: boolean } | null>(null)
   const [helpHidden, setHelpHidden] = useState(readHelpHidden)
   const [message, setMessage] = useState('')
+  const [previewing, setPreviewing] = useState<CourseLesson | null>(null)
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
@@ -234,6 +237,7 @@ export function CurriculumStep({
     const preview = lesson?.is_preview ?? item.is_preview ?? false
     const others = modules.filter(x => x.key !== m.key)
     return [
+      ...(lesson ? [{ label: 'Preview lesson', icon: PreviewOutlinedIcon, onSelect: () => setPreviewing(lesson) }] : []),
       { label: 'Edit lesson', icon: EditOutlinedIcon, onSelect: () => onOpenLesson({ lessonId: item.id }) },
       { label: `Free preview ${preview ? 'on' : 'off'}`, icon: preview ? ToggleOnIcon : ToggleOffOutlinedIcon, on: preview, onSelect: () => void togglePreview(item) },
       { kind: 'separator' },
@@ -392,6 +396,8 @@ export function CurriculumStep({
               <li key={lesson.id} className="flex items-center gap-2 rounded-lg bg-white border border-amber-200 px-3 py-2">
                 <span className="min-w-0 flex-1 text-sm font-semibold text-text-primary truncate">{lesson.title}</span>
                 <MoreMenu label={`Place ${lesson.title}`} icon={MoreHorizIcon} entries={[
+                  { label: 'Preview lesson', icon: PreviewOutlinedIcon, onSelect: () => setPreviewing(lesson) },
+                  { kind: 'separator' },
                   { kind: 'heading', label: 'Add to' },
                   ...modules.map((x, i) => ({
                     label: `Module ${i + 1}${x.title.trim() ? `: ${x.title.trim()}` : ''}`, icon: DriveFileMoveOutlinedIcon,
@@ -411,6 +417,8 @@ export function CurriculumStep({
         <InfoOutlinedIcon sx={{ fontSize: 15 }} className="text-primary shrink-0 mt-px" />
         <span>Drag a lesson or module by its handle, or use <b>⋯</b> to move it. Learners keep their progress when you reorder. Save to keep the changes.</span>
       </p>
+
+      {previewing && <LessonPreviewModal lesson={previewing} courseTitle={draft.title} onClose={() => setPreviewing(null)} />}
 
       {deleting && (
         <ConfirmDialog
