@@ -11,17 +11,17 @@ import WorkspacePremiumOutlinedIcon from '@mui/icons-material/WorkspacePremiumOu
 import VisibilityOutlinedIcon from '@mui/icons-material/VisibilityOutlined'
 import HourglassEmptyOutlinedIcon from '@mui/icons-material/HourglassEmptyOutlined'
 import { PageMeta } from '@/components/seo/PageMeta'
-import { RichText } from '@/components/ui/RichText'
 import { buttonVariants } from '@/components/ui/Button'
-import { COURSE_LESSON_TYPES, courseItemDisplay } from '@/components/gelearn/courseItemKinds'
+import { courseItemDisplay } from '@/components/gelearn/courseItemKinds'
 import { useAuth } from '@/context/useAuth'
 import { apiFetch, ApiError } from '@/lib/api/client'
 import { returnState } from '@/lib/authRedirect'
-import { cn, embedVideoUrl } from '@/lib/utils'
+import { cn } from '@/lib/utils'
 import { CourseReadingOutline } from './CourseReading'
 import type { CourseDetail as Course, CourseItem, CourseLessonBlock, CourseLessonContent } from '@/types/learning'
-import { formatMinutes, plural } from './format'
+import { plural } from './format'
 import { recordLessonOpen } from './lessons'
+import { LessonBody } from './LessonBody'
 import { QuizPlayer } from './QuizPlayer'
 
 type Loaded<T> = T | null | undefined
@@ -170,8 +170,6 @@ export default function CourseLessonPage() {
   }
 
   const title = lesson?.title ?? block?.title ?? 'Lesson'
-  const type = lesson ? COURSE_LESSON_TYPES[lesson.kind] : null
-  const embed = lesson?.video_url ? embedVideoUrl(lesson.video_url) : null
 
   const progress = enrolled && (
     <div className="flex flex-col gap-1.5 px-3">
@@ -224,7 +222,7 @@ export default function CourseLessonPage() {
                 ? <Link to="/login" state={returnState(location)} className={buttonVariants({ size: 'md' })}>Sign in</Link>
                 : <Link to={coursePath} className={buttonVariants({ size: 'md' })}>Go to the course</Link>}
             </div>
-          ) : lesson && type && (
+          ) : lesson && (
             <>
               {(lesson.has_pending || !lesson.approved) && (
                 <p className="flex gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
@@ -244,35 +242,14 @@ export default function CourseLessonPage() {
                   <Link to={coursePath} className="font-bold underline hover:no-underline">Enroll in the course</Link>
                 </p>
               )}
-              <header className="flex flex-col gap-2">
-                <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-sky-700">
-                  <type.icon sx={{ fontSize: 16 }} />
-                  {[type.label, lesson.kind === 'video' ? lesson.duration : lesson.minutes ? formatMinutes(lesson.minutes) : ''].filter(Boolean).join(' · ')}
-                </p>
-                <h1 className="text-3xl font-extrabold leading-tight text-text-primary text-balance">{lesson.title}</h1>
-              </header>
-
-              {lesson.kind === 'video' && lesson.video_url && (embed ? (
-                <div className="aspect-video overflow-hidden rounded-2xl bg-slate-900">
-                  <iframe src={embed} title={lesson.title} className="size-full" allowFullScreen
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" />
-                </div>
-              ) : (
-                <a href={lesson.video_url} target="_blank" rel="noopener noreferrer" className={cn(buttonVariants({ size: 'md' }), 'self-start')}>
-                  Watch the video <OpenInNewIcon sx={{ fontSize: 16 }} />
-                </a>
-              ))}
-
-              {lesson.body && <RichText html={lesson.body} className="max-w-3xl text-base text-slate-800" />}
-
-              {lesson.quiz && (
+              <LessonBody lesson={lesson} quiz={lesson.quiz && (
                 <QuizPlayer key={key} slug={course.slug} lessonId={lesson.id} quiz={lesson.quiz}
                   saving={enrolled && itemId !== null && !lesson.has_pending}
                   onPassed={code => {
                     if (itemId !== null) setJustDone(prev => new Set(prev).add(itemId))
                     if (code) setCertificate(code)
                   }} />
-              )}
+              )} />
             </>
           )}
 
