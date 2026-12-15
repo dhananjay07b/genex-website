@@ -7,6 +7,7 @@ import { ConsentBanner } from '@/components/consent/ConsentBanner'
 import { AuthProvider } from '@/context/AuthContext'
 import { isGeLearnHost } from '@/lib/host'
 import { applyStoredConsent } from '@/lib/consent'
+import { LaunchGate } from '@/components/launch/LaunchGate'
 
 export default function App() {
   const [loading, setLoading] = useState(true)
@@ -26,8 +27,11 @@ export default function App() {
   return (
     <>
       <AnimatePresence>{loading && <LoadingScreen />}</AnimatePresence>
-      {onGeLearn ? <AuthProvider>{routerProvider}</AuthProvider> : routerProvider}
-      <ConsentBanner />
+      {/* One-time launch countdown (config/launchConfig.ts); inert after launch. */}
+      <LaunchGate>
+        {onGeLearn ? <AuthProvider>{routerProvider}</AuthProvider> : routerProvider}
+        <ConsentBanner />
+      </LaunchGate>
     </>
   )
 }
