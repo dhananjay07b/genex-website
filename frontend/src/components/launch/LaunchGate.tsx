@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence } from 'framer-motion'
-import { LAUNCH_AT, LIVE_MESSAGE_MS, LOGO_MS } from '@/config/launchConfig'
+import { IMAGE_MS, LAUNCH_AT, LIVE_MESSAGE_MS, LOGO_MS } from '@/config/launchConfig'
 import { LaunchCountdown } from './LaunchCountdown'
 import { LiveMessage } from './LiveMessage'
 import { LogoReveal } from './LogoReveal'
+import { LAUNCH_IMAGE_SRC, LaunchImage } from './LaunchImage'
 
 /**
  * One-time launch gate (see config/launchConfig.ts). Until LAUNCH_AT nothing of
  * the site is mounted: no router, no auth, no API calls, on either host. Then:
- * countdown → "We are Live !!" → full-screen logo → the site, without a reload.
+ * countdown → "We are Live !!" → full-screen logo → launch poster → the site,
+ * without a reload.
  */
 
-type Phase = 'checking' | 'countdown' | 'live' | 'logo' | 'site'
+type Phase = 'checking' | 'countdown' | 'live' | 'logo' | 'image' | 'site'
 
 // A day after launch nobody needs the server-clock check: go straight to the site.
 const SKIP_CHECK_AFTER_MS = 24 * 60 * 60 * 1000
@@ -80,21 +82,26 @@ export function LaunchGate({ children }: { children: ReactNode }) {
     return () => clearInterval(id)
   }, [phase])
 
-  // 3. The reveal: "We are Live !!" → logo → site.
+  // 3. The reveal: "We are Live !!" → logo → poster → site.
   useEffect(() => {
     if (phase === 'live') {
       const id = setTimeout(() => setPhase('logo'), LIVE_MESSAGE_MS)
       return () => clearTimeout(id)
     }
     if (phase === 'logo') {
-      const id = setTimeout(() => setPhase('site'), LOGO_MS)
+      const id = setTimeout(() => setPhase('image'), LOGO_MS)
+      return () => clearTimeout(id)
+    }
+    if (phase === 'image') {
+      const id = setTimeout(() => setPhase('site'), IMAGE_MS)
       return () => clearTimeout(id)
     }
   }, [phase])
 
-  // Fetch the logo during the countdown so the reveal shows it instantly.
+  // Fetch the logo and poster during the countdown so the reveal shows them instantly.
   useEffect(() => {
-    if (phase === 'countdown') new Image().src = '/images/logo/logo-on-dark.svg'
+    if (phase !== 'countdown') return
+    for (const src of ['/images/logo/logo-on-dark.svg', LAUNCH_IMAGE_SRC]) new Image().src = src
   }, [phase])
 
   // Nothing behind the gate should scroll.
@@ -106,8 +113,8 @@ export function LaunchGate({ children }: { children: ReactNode }) {
     return () => { root.style.overflow = '' }
   }, [gated])
 
-  // The site mounts under the logo so it has loaded by the time the logo fades out.
-  const mountSite = phase === 'logo' || phase === 'site'
+  // The site mounts under the logo and poster so it has loaded by the time they fade out.
+  const mountSite = phase === 'logo' || phase === 'image' || phase === 'site'
 
   return (
     <>
@@ -119,6 +126,7 @@ export function LaunchGate({ children }: { children: ReactNode }) {
         {phase === 'countdown' && <LaunchCountdown key="countdown" remainingMs={remainingMs} />}
         {phase === 'live' && <LiveMessage key="live" />}
         {phase === 'logo' && <LogoReveal key="logo" />}
+        {phase === 'image' && <LaunchImage key="image" />}
       </AnimatePresence>
     </>
   )
