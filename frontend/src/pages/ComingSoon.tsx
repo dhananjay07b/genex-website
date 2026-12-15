@@ -136,7 +136,7 @@ function drawDot(ctx: CanvasRenderingContext2D, d: Dot, frame: number): void {
   ctx.fill()
 }
 
-function ParticleField() {
+export function ParticleField() {
   const canvasRef    = useRef<HTMLCanvasElement>(null)
   const dotsRef      = useRef<Dot[]>([])
   const cursorRef    = useRef({ x: -9999, y: -9999 })
@@ -215,7 +215,7 @@ function ParticleField() {
 
 // ── Corner glows ────────────────────────────────────────────────────────────
 
-function CornerGlows() {
+export function CornerGlows() {
   return (
     <div className="pointer-events-none fixed inset-0" style={{ zIndex: 0 }} aria-hidden="true">
       <div className="absolute -left-40 -top-40 h-96 w-96 rounded-full blur-3xl"
