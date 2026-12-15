@@ -9,7 +9,7 @@
  * To test locally, set LAUNCH_AT a couple of minutes ahead, e.g.
  * '2026-12-15T15:15:00+05:30'. Put it back before pushing.
  */
-export const LAUNCH_AT = new Date('2026-12-15T18:30:00+05:30') // IST
+export const LAUNCH_AT = new Date('2026-12-15T18:10:00+05:30') // IST
 
 /** How long "We are Live !!" stays on screen. */
 export const LIVE_MESSAGE_MS = 3000
