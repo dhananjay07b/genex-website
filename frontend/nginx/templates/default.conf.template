@@ -1,7 +1,7 @@
 # Redirect HTTP to HTTPS.
 server {
     listen 80;
-    server_name ${MARKETING_HOST} ${GELEARN_HOST} ${CMS_HOST};
+    server_name ${MARKETING_HOST} www.genextechnocrats.com ${GELEARN_HOST} ${CMS_HOST};
 
     return 301 https://$host$request_uri;
 }
@@ -21,6 +21,18 @@ server {
     location / {
         try_files $uri $uri/ /index.html;
     }
+}
+
+# Redirect www to the canonical marketing domain.
+server {
+    listen 443 ssl;
+    server_name www.genextechnocrats.com;
+
+    ssl_certificate /etc/letsencrypt/live/${CERT_NAME}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/${CERT_NAME}/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    return 301 https://genextechnocrats.com$request_uri;
 }
 
 # GeLearn website.
